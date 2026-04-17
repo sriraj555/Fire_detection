@@ -1,0 +1,179 @@
+
+
+
+
+
+
+
+1.1  Open IAM Roles
+1.  In the top search bar type 
+    Search for: IAM and click IAM in the results.
+2.  In the left sidebar click 
+    Click Roles then click the orange Create role button.
+
+1.2  Select Trusted Entity
+
+Click Next.
+
+1.3  Add Permissions
+Search for and tick each of these 4 policies (use the search box, tick the checkbox, then search the next one):
+
+Click Next.
+
+1.4  Name and Create the Role
+
+Scroll down and click Create role.
+
+1.5  Copy the Role ARN
+After creation, click the role name to open it. Copy the ARN shown at the top — it looks like:
+arn:aws:iam::123456789012:role/fire-detection-lambda-role
+Paste it into your notepad. You will need it in Step 4.
+
+
+
+
+
+2.1  Create Table
+
+2.2  Table Settings
+
+
+Scroll down and click Create table. Wait until the status shows Active (usually 15-30 seconds, refresh the page).
+
+
+
+
+
+3.1  Create Queue
+
+3.2  Queue Settings
+
+Scroll down and click Create queue.
+
+3.3  Save the Queue URL
+On the queue detail page you will see the Queue URL. It looks like:
+https://sqs.us-east-1.amazonaws.com/123456789012/fire-detection-queue
+Copy this URL and paste it into your notepad. You need it when setting Lambda environment variables.
+
+
+
+
+
+
+4.1  Lambda 1 — IngestToQueue
+File: backend/ingest_to_queue.py    |    Triggered by: API Gateway POST /ingest
+
+Create the function:
+
+Paste the code:
+
+Set environment variable:
+
+Set timeout:
+
+4.2  Lambda 2 — ProcessQueueToDB
+File: backend/process_queue_to_db.py    |    Triggered by: SQS
+
+Create the function (same steps as above):
+
+Paste the code:
+
+Set environment variable:
+
+Set timeout:
+
+Add SQS Trigger (this wires the queue to the Lambda):
+
+4.3  Lambda 3 — GetDashboardData
+File: backend/get_dashboard_data.py    |    Triggered by: API Gateway GET /latest, /alerts, /readings
+
+
+
+4.4  Lambda 4 — SimulateLambda
+File: backend/simulate_lambda.py    |    Triggered by: API Gateway POST /simulate/fire and /simulate/normal
+
+
+
+
+
+
+
+5.1  Create the API
+
+After creation, copy the Invoke URL from the API detail page. It looks like:
+https://abc1def234.execute-api.us-east-1.amazonaws.com
+Paste this into your notepad as YOUR_API_BASE_URL. Do NOT add /prod at the end yet.
+
+5.2  Add Integrations and Routes
+Go to Develop > Routes in the left sidebar of your API. You will create 6 routes, one at a time.
+
+
+
+5.3  Enable CORS
+In the left sidebar go to Develop > CORS. Click Configure and set:
+
+Click Save.
+
+5.4  Deploy the Stage
+
+Your full API base URL is now:
+https://YOUR_API_ID.execute-api.us-east-1.amazonaws.com/prod
+Copy this full URL (with /prod) and save it as YOUR_API_URL. You will use it in Steps 6 and 7.
+
+
+
+
+6.1  Edit index.html Before Uploading
+Before touching AWS, open s3_dashboard/index.html in any text editor (Notepad, VS Code, etc.) and find this line near the top of the file:
+const API_BASE = 'YOUR_API_GATEWAY_URL_HERE';  // <--- CHANGE THIS
+Replace it with your actual API URL from Step 5:
+const API_BASE = 'https://YOUR_API_ID.execute-api.us-east-1.amazonaws.com/prod';
+Save the file.
+
+6.2  Create S3 Bucket
+
+
+Click Create bucket.
+
+6.3  Enable Static Website Hosting
+
+After saving, scroll back down to Static website hosting — you will see a Bucket website endpoint URL. Copy and save it.
+
+6.4  Add a Bucket Policy (Public Read)
+
+
+Click Save changes.
+
+6.5  Upload index.html
+
+Once uploaded, open the bucket website endpoint URL in your browser — your live dashboard should load.
+
+
+
+
+7.1  Set the BACKEND_URL
+On your local machine (where you run main.py), set the environment variable before running Python:
+
+
+7.2  Run main.py
+Normal mode:   python main.py
+Fire mode:       python main.py --fire
+
+You should see console output like: [FogNode] Dispatched 5 readings to API Gateway. Within 10-15 seconds the S3 dashboard will show live sensor cards.
+
+
+
+
+
+8.1  Check Lambda Logs in CloudWatch
+
+8.2  Test a Lambda Manually
+You can send a test event directly inside Lambda without needing the fog node:
+
+8.3  Check SQS Queue Depth
+
+8.4  Common Problems
+
+
+
+
